@@ -2,8 +2,6 @@
 
 a small, fast seed finder for minecraft java 1.16.1. pick what you want near spawn, press find now, and double-click a seed to copy it. it keeps the 40 closest seeds for each kind of start and keeps improving the list for as long as it runs.
 
-it's meant for practice seeds. don't use found seeds for random seed runs.
-
 ## getting it
 
 on an apple silicon mac, grab the zip from the [releases page](https://github.com/riye-prog/sift/releases), unzip it and drag sift into applications. it isn't signed with apple, so the first time macos will refuse to open it. go to system settings, privacy & security, and press open anyway.
@@ -57,13 +55,3 @@ the window uses tahoma if your computer has it (macs and windows do), otherwise 
 - it doesn't try seeds in order. it solves the random number generator for seeds that already put a bastion, fortress or start in a good spot, and skips the rest.
 - the upper 16 bits only change overworld biomes. a cheap guess picks the promising ones, and the exact biome and spawn code runs last.
 - it learns while running how picky to be, so half the time goes to finding candidates and half to finishing them.
-
-## what's exact and what isn't
-
-structure spots, biomes, terrain height, village layouts and loot (enchantments too) are checked against answers recorded from the real 1.16.1 code (`cargo test --release`). a few things to know:
-
-- spawn is worked out from the terrain, so it's the right chunk and usually the right block. trees and biome edges can shift it a few blocks.
-- blacksmith iron is a minimum. some villages have a second smith.
-- the guessing step skips some good seeds. it won't show you a wrong one, but it isn't an exhaustive search.
-- jungle temples aren't included, and neither are underground, underwater or half buried desert portals when "portal can be lit" is on.
-- caves, ravines and lakes aren't simulated, so once in a while one will have eaten part of something.
