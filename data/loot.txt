@@ -1,0 +1,115 @@
+T buried_treasure
+R 1 1
+I heart_of_the_sea 1 one
+R 5 8
+I iron_ingot 20 count 1 4
+I gold_ingot 10 count 1 4
+I tnt 5 count 1 2
+R 1 3
+I emerald 5 count 4 8
+I diamond 5 count 1 2
+I prismarine_crystals 5 count 1 5
+R 0 1
+I leather_chestplate 1 one
+I iron_sword 1 one
+R 2 2
+I cooked_cod 1 count 2 4
+I cooked_salmon 1 count 2 4
+T shipwreck_supply
+R 3 10
+I paper 8 count 1 12
+I potato 7 count 2 6
+I poisonous_potato 7 count 2 6
+I carrot 7 count 4 8
+I wheat 7 count 8 21
+I suspicious_stew 10 stew
+I coal 6 count 2 8
+I rotten_flesh 5 count 5 24
+I pumpkin 2 count 1 3
+I bamboo 2 count 1 3
+I gunpowder 3 count 1 5
+I tnt 1 count 1 2
+I leather_helmet 3 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,respiration:3,aqua_affinity:1,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I leather_chestplate 3 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I leather_leggings 3 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I leather_boots 3 enchant protection:4,fire_protection:4,feather_falling:4,blast_protection:4,projectile_protection:4,thorns:3,depth_strider:3,frost_walker:2,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+T shipwreck_treasure
+R 3 6
+I iron_ingot 90 count 1 5
+I gold_ingot 10 count 1 5
+I emerald 40 count 1 5
+I diamond 5 one
+I experience_bottle 5 one
+R 2 5
+I iron_nugget 50 count 1 10
+I gold_nugget 10 count 1 10
+I lapis_lazuli 20 count 1 10
+T ruined_portal
+R 4 8
+I obsidian 40 count 1 2
+I flint 40 count 1 4
+I iron_nugget 40 count 9 18
+I flint_and_steel 40 one
+I fire_charge 40 one
+I golden_apple 15 one
+I gold_nugget 15 count 4 24
+I golden_sword 15 enchant sharpness:5,smite:5,bane_of_arthropods:5,knockback:2,fire_aspect:2,looting:3,sweeping:3,unbreaking:3,mending:1,vanishing_curse:1
+I golden_axe 15 enchant sharpness:5,smite:5,bane_of_arthropods:5,efficiency:5,silk_touch:1,unbreaking:3,fortune:3,mending:1,vanishing_curse:1
+I golden_hoe 15 enchant efficiency:5,silk_touch:1,unbreaking:3,fortune:3,mending:1,vanishing_curse:1
+I golden_shovel 15 enchant efficiency:5,silk_touch:1,unbreaking:3,fortune:3,mending:1,vanishing_curse:1
+I golden_pickaxe 15 enchant efficiency:5,silk_touch:1,unbreaking:3,fortune:3,mending:1,vanishing_curse:1
+I golden_boots 15 enchant protection:4,fire_protection:4,feather_falling:4,blast_protection:4,projectile_protection:4,thorns:3,depth_strider:3,frost_walker:2,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I golden_chestplate 15 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I golden_helmet 15 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,respiration:3,aqua_affinity:1,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I golden_leggings 15 enchant protection:4,fire_protection:4,blast_protection:4,projectile_protection:4,thorns:3,binding_curse:1,unbreaking:3,mending:1,vanishing_curse:1
+I glistering_melon_slice 5 count 4 12
+I golden_horse_armor 5 one
+I light_weighted_pressure_plate 5 one
+I golden_carrot 5 count 4 12
+I clock 5 one
+I gold_ingot 5 count 2 8
+I bell 1 one
+I enchanted_golden_apple 1 one
+I gold_block 1 count 1 2
+T desert_pyramid
+R 2 4
+I diamond 5 count 1 3
+I iron_ingot 15 count 1 5
+I gold_ingot 15 count 2 7
+I emerald 15 count 1 3
+I bone 25 count 4 6
+I spider_eye 25 count 1 3
+I rotten_flesh 25 count 3 7
+I saddle 20 one
+I iron_horse_armor 15 one
+I golden_horse_armor 10 one
+I diamond_horse_armor 5 one
+I enchanted_book 20 enchant protection:4,fire_protection:4,feather_falling:4,blast_protection:4,projectile_protection:4,respiration:3,aqua_affinity:1,thorns:3,depth_strider:3,frost_walker:2,binding_curse:1,sharpness:5,smite:5,bane_of_arthropods:5,knockback:2,fire_aspect:2,looting:3,sweeping:3,efficiency:5,silk_touch:1,unbreaking:3,fortune:3,power:5,punch:2,flame:1,infinity:1,luck_of_the_sea:3,lure:3,loyalty:3,impaling:5,riptide:3,channeling:1,multishot:1,quick_charge:3,piercing:4,mending:1,vanishing_curse:1
+I golden_apple 20 one
+I enchanted_golden_apple 2 one
+I empty 15 one
+R 4 4
+I bone 10 count 1 8
+I gunpowder 10 count 1 8
+I rotten_flesh 10 count 1 8
+I string 10 count 1 8
+I sand 10 count 1 8
+T village/village_weaponsmith
+R 3 8
+I diamond 3 count 1 3
+I iron_ingot 10 count 1 5
+I gold_ingot 5 count 1 3
+I bread 15 count 1 3
+I apple 15 count 1 3
+I iron_pickaxe 5 one
+I iron_sword 5 one
+I iron_chestplate 5 one
+I iron_helmet 5 one
+I iron_leggings 5 one
+I iron_boots 5 one
+I obsidian 5 count 3 7
+I oak_sapling 5 count 3 7
+I saddle 3 one
+I iron_horse_armor 1 one
+I golden_horse_armor 1 one
+I diamond_horse_armor 1 one
