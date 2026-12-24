@@ -45,9 +45,15 @@ target/release/sift bench 10
 **performance**
 - low uses a quarter of your cores at low priority, so it's the one to use while you play. medium uses half, high uses all of them. the search never touches the gpu, and the whole thing takes about 100 mb of memory with the window open.
 
+**look**
+- classic is the plain old dialog window. midnight is black glass under a square moon, with the game's own stars behind it. the stars leave trails while a search runs, so you can tell roughly how long it's been going. same layout, same buttons.
+- switching works right away, even in the middle of a search, and it remembers your pick.
+
+starts and bastion types each have their own color. the tick boxes on the start and nether tabs show which is which.
+
 in the list, click a column to sort by it, and rest the mouse on a seed to see coordinates and everything in its chests. save list adds the seeds to `sift seeds.txt` in your home folder.
 
-the window uses tahoma if your computer has it (macs and windows do), otherwise something close.
+classic uses tahoma and midnight uses your system's own font (san francisco on a mac, segoe on windows). if they're missing you get something close. midnight's glass is drawn by the graphics card, but the window only redraws a few times a second while searching, so it doesn't slow anything down. on a really old card you get flat dark panels instead.
 
 ## why it's quick
 

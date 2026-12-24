@@ -7,7 +7,6 @@ const SIZE: f32 = 11.0;
 const SIDE: usize = 256;
 const FIRST: u8 = 32;
 const LAST: u8 = 126;
-pub const LINE: f32 = 13.0;
 
 const PLAIN: [&str; 6] = [
     "/System/Library/Fonts/Supplemental/Tahoma.ttf",

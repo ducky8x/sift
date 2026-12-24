@@ -1,22 +1,22 @@
+use crate::classic::{Classic, icon};
 use crate::engine::{Effort, Engine};
 use crate::filter::{FARTHEST, Filter, Hit, LootOdds, Rule, Start};
-use crate::lettering::Lettering;
+use crate::look::Look;
 use crate::loot::{BOOK, Choice};
-use crate::widgets::{BAR, BLACK, Board, DARK, FACE, NAVY, ROW, SHADOW, WHITE, block, frame, raised, solid, stamp, sunken};
-use eframe::egui::{self, Color32, CursorIcon, Id, Key, Mesh, Rect, Sense, Shape, Ui, Vec2, ViewportCommand, pos2, vec2};
+use crate::midnight::Midnight;
+use crate::skin::{Cell, Feel, LINE, Lamp, Part, Scene, Skin, Tag, Tagged};
+use crate::widgets::Board;
+use eframe::egui::{self, CursorIcon, Id, Key, Rect, Sense, Ui, Vec2, ViewportCommand, pos2, vec2};
 use std::io::Write;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-pub const SIZE: [f32; 2] = [728.0, 540.0];
-const TITLE: &str = "Sift - Seed Finder for 1.16.1";
-const BORDER: f32 = 4.0;
-const CAPTION: f32 = 18.0;
-const GAP: f32 = 8.0;
-const BUTTON: Vec2 = vec2(85.0, 23.0);
-const TABS: [&str; 4] = ["Start", "Chest Loot", "Nether", "Performance"];
-const TAB_HEIGHT: f32 = 163.0;
-const COLUMNS: [(&str, f32); 6] = [("Seed", 132.0), ("Start", 84.0), ("Distance", 66.0), ("Bastion", 82.0), ("Fortress", 66.0), ("Chest Loot", 0.0)];
+const NAME: &str = "Sift";
+const ABOUT: &str = "Seed Finder for 1.16.1";
+const BUTTONS: [f32; 5] = [0.0, 28.0, 56.0, 92.0, 120.0];
+const TABS: [&str; 5] = ["Start", "Chest Loot", "Nether", "Performance", "Look"];
+const LOOK_TAB: usize = 4;
+const COLUMNS: [&str; 6] = ["Seed", "Start", "Distance", "Bastion", "Fortress", "Chest Loot"];
 const PLACES: [&str; 5] = ["Village blacksmith", "Ruined portal", "Shipwreck", "Desert temple", "Buried treasure"];
 const NAMES: [&str; 5] = ["Village", "Ruined portal", "Shipwreck", "Desert temple", "Buried treasure"];
 const SHORT: [&str; 5] = ["Village", "Portal", "Shipwreck", "Temple", "Treasure"];
@@ -24,62 +24,22 @@ const PLURALS: [&str; 5] = ["blacksmiths", "ruined portals", "shipwrecks", "dese
 const KINDS: [&str; 4] = ["Housing", "Stables", "Treasure", "Bridge"];
 const PATIENCE: Duration = Duration::from_millis(150);
 
-const CLOSE: [&str; 7] = ["##....##", ".##..##.", "..####..", "...##...", "..####..", ".##..##.", "##....##"];
-const GROW: [&str; 9] = ["#########", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"];
-const RESTORE: [&str; 9] = ["..######", "..######", "..#....#", "######.#", "######.#", "#....###", "#....#..", "#....#..", "######.."];
-const SHRINK: [&str; 2] = ["######", "######"];
-const LESS: [&str; 4] = ["...#...", "..###..", ".#####.", "#######"];
-const MORE: [&str; 4] = ["#######", ".#####.", "..###..", "...#..."];
-const PICTURE: [&str; 16] = [
-    "gGggGgGggG......",
-    "GggGggGgGg......",
-    "dGgdGddgdG......",
-    "ddddeddddd......",
-    "deddddeddd......",
-    "dddde.kkkk......",
-    "dedd.kccwck.....",
-    "ddddkccwwcck....",
-    "dddekcwwcccck...",
-    "eddkcccccccck...",
-    "....kccccccck...",
-    "....kcccccck....",
-    ".....kccccko....",
-    "......kkkkooo...",
-    "..........ooooo.",
-    "............oo..",
-];
-
-fn paint(letter: char) -> Option<Color32> {
-    Some(match letter {
-        'g' => Color32::from_rgb(94, 157, 52),
-        'G' => Color32::from_rgb(122, 189, 74),
-        'd' => Color32::from_rgb(134, 96, 67),
-        'e' => Color32::from_rgb(108, 74, 50),
-        'k' => BLACK,
-        'c' => Color32::from_rgb(166, 202, 240),
-        'w' => WHITE,
-        'o' => Color32::from_rgb(192, 144, 48),
-        _ => return None,
-    })
-}
-
-fn icon() -> egui::IconData {
-    let scale = 16;
-    let side = 16 * scale;
-    let mut rgba = Vec::with_capacity(side * side * 4);
-    for y in 0..side {
-        for x in 0..side {
-            let color = PICTURE[y / scale].chars().nth(x / scale).and_then(paint).unwrap_or(Color32::TRANSPARENT);
-            rgba.extend_from_slice(&color.to_array());
-        }
+fn dress(look: Look, context: &egui::Context) -> Rc<dyn Skin> {
+    match look {
+        Look::Classic => Rc::new(Classic::new(context)),
+        Look::Midnight => Rc::new(Midnight::new(context)),
     }
-    egui::IconData { rgba, width: side as u32, height: side as u32 }
 }
 
 pub fn open() -> eframe::Result {
-    let viewport = egui::ViewportBuilder::default().with_title(TITLE).with_inner_size(SIZE).with_min_inner_size(SIZE).with_decorations(false).with_icon(icon());
+    let look = Look::load();
+    let size = match look {
+        Look::Classic => crate::classic::SIZE,
+        Look::Midnight => crate::midnight::SIZE * crate::midnight::ZOOM,
+    };
+    let viewport = egui::ViewportBuilder::default().with_inner_size(size).with_min_inner_size(size).with_title(format!("{NAME} - {ABOUT}")).with_decorations(false).with_transparent(true).with_icon(icon());
     let options = eframe::NativeOptions { viewport, ..Default::default() };
-    eframe::run_native("sift", options, Box::new(|context| Ok(Box::new(App::new(&context.egui_ctx)))))
+    eframe::run_native("sift", options, Box::new(move |context| Ok(Box::new(App::new(&context.egui_ctx, look)))))
 }
 
 struct Pick {
@@ -94,7 +54,11 @@ pub struct App {
     pub filter: Filter,
     pub effort: Effort,
     pub tab: usize,
-    face: Rc<Lettering>,
+    look: Look,
+    next: Option<Look>,
+    skins: [Option<Rc<dyn Skin>>; 2],
+    refit: Option<Vec2>,
+    size: Vec2,
     nether: [(bool, i32); 2],
     choices: [Vec<Choice>; 5],
     pick: Pick,
@@ -165,8 +129,7 @@ fn plural(count: usize, name: &str) -> String {
 }
 
 impl App {
-    pub fn new(context: &egui::Context) -> Self {
-        context.set_theme(egui::Theme::Light);
+    pub fn new(context: &egui::Context, look: Look) -> Self {
         let choices = Start::ALL.map(|start| BOOK.choices(start));
         let start = Start::Portal as usize;
         let sword = choices[start].iter().position(|c| BOOK.items[c.item as usize] == "golden_sword").unwrap_or(0);
@@ -174,7 +137,11 @@ impl App {
             filter: Filter::default(),
             effort: Effort::Medium,
             tab: 0,
-            face: Rc::new(Lettering::new(context)),
+            look,
+            next: Some(look),
+            skins: Look::ALL.map(|each| (each == look).then(|| dress(look, context))),
+            refit: Some(Vec2::ZERO),
+            size: Vec2::ZERO,
             nether: [(true, Filter::default().bastion_distance), (true, Filter::default().fortress_distance)],
             choices,
             pick: Pick { start, item: sword, enchant: 0, level: 1, count: 1 },
@@ -290,8 +257,9 @@ impl App {
     fn start_page(&mut self, board: &mut Board) {
         let filter = &mut self.filter;
         board.group(board.area(10.0, 8.0, 236.0, 82.0), "Start near spawn");
-        for (start, x, y) in [(0, 20.0, 26.0), (1, 20.0, 46.0), (2, 20.0, 66.0), (3, 130.0, 26.0), (4, 130.0, 46.0)] {
-            board.check(x, y, NAMES[start], &mut filter.starts[start]);
+        let left = 10.0 + board.skin.metrics().indent;
+        for (start, x, y) in [(0, 0.0, 26.0), (1, 0.0, 46.0), (2, 0.0, 66.0), (3, 110.0, 26.0), (4, 110.0, 46.0)] {
+            board.check(left + x, y, NAMES[start], Some(Tag::Start(start)), &mut filter.starts[start]);
         }
         board.label(268.0, 18.0, "Within");
         board.spin("Blocks of spawn", board.area(308.0, 14.0, 54.0, 21.0), &mut filter.start_distance, 16, 256, 8);
@@ -299,9 +267,9 @@ impl App {
         board.label(268.0, 46.0, "At least");
         board.spin("Iron in the chests", board.area(308.0, 42.0, 54.0, 21.0), &mut filter.iron, 0, 30, 1);
         board.label(368.0, 46.0, "iron in the chests");
-        board.check(268.0, 72.0, "Village has a blacksmith", &mut filter.smith);
-        board.check(268.0, 92.0, "Portal can be finished and lit", &mut filter.portal_ready);
-        board.label(12.0, 112.0, "Iron does not apply to ruined portals. For anything else, use the Chest Loot tab.");
+        board.check(268.0, 72.0, "Village has a blacksmith", None, &mut filter.smith);
+        board.check(268.0, 92.0, "Portal can be finished and lit", None, &mut filter.portal_ready);
+        board.hint(12.0, 112.0, "Iron does not apply to ruined portals. For anything else, use the Chest Loot tab.");
     }
 
     fn loot_page(&mut self, board: &mut Board) {
@@ -338,20 +306,20 @@ impl App {
         board.enabled = all_on;
         board.label(177.0, 89.0, "Count:");
         board.spin("Count", board.area(212.0, 85.0, 38.0, 21.0), &mut self.pick.count, 1, choice.most.min(99), 1);
-        if board.button(board.area(260.0, 35.0, 62.0, 23.0), "Add >", false) {
+        if board.button(board.area(260.0, 35.0, 62.0, 23.0), "Add >", Part::Other) {
             self.add_rule();
         }
         board.enabled = all_on && self.marked.is_some_and(|m| m < self.filter.rules.len());
-        if board.button(board.area(260.0, 62.0, 62.0, 23.0), "< Remove", false) {
+        if board.button(board.area(260.0, 62.0, 62.0, 23.0), "< Remove", Part::Other) {
             let gone = self.filter.rules.remove(self.marked.take().unwrap_or(0));
             self.rarity[gone.start as usize] = None;
         }
         board.enabled = all_on;
         board.label(332.0, 10.0, "Chests must contain:");
-        let lines: Vec<(String, bool)> =
-            self.filter.rules.iter().map(|r| (format!("{}: {}", SHORT[r.start as usize], r.label()), self.filter.starts[r.start as usize])).collect();
+        let lines: Vec<(String, Tag, bool)> =
+            self.filter.rules.iter().map(|r| (format!("{}: {}", SHORT[r.start as usize], r.label()), Tag::Start(r.start as usize), self.filter.starts[r.start as usize])).collect();
         let right = board.ui.max_rect().right();
-        let list = Rect::from_min_max(board.origin + vec2(332.0, 26.0), pos2(right - 10.0, board.origin.y + 106.0));
+        let list = Rect::from_min_max(board.origin + vec2(332.0, 26.0), pos2(right - 10.0 - board.skin.metrics().inset.x, board.origin.y + 106.0));
         board.list("Rules", list, &lines, &mut self.marked, &mut self.tops[0]);
         let start = Start::ALL[self.pick.start];
         if self.filter.rules_for(start).next().is_some() {
@@ -361,9 +329,9 @@ impl App {
                 LootOdds::RarerThan(count) => ("Fewer than", count),
             };
             let words = format!("{lead} 1 in {} {} match.", grouped(rounded(count)), PLURALS[self.pick.start]);
-            board.label(10.0, 115.0, &words);
+            board.hint(10.0, 115.0, &words);
         } else {
-            board.label(10.0, 115.0, "Everything in the list has to be in the chests of that start.");
+            board.hint(10.0, 115.0, "Everything in the list has to be in the chests of that start.");
         }
     }
 
@@ -392,21 +360,21 @@ impl App {
         let all_on = board.enabled;
         for (index, (name, y)) in [("Bastion within", 12.0), ("Fortress within", 72.0)].into_iter().enumerate() {
             let (on, distance) = &mut self.nether[index];
-            board.check(12.0, y, name, on);
+            board.check(12.0, y, name, None, on);
             board.enabled = all_on && *on;
             board.spin(["Blocks to bastion", "Blocks to fortress"][index], board.area(118.0, y - 3.0, 54.0, 21.0), distance, 8, FARTHEST, 8);
             board.label(178.0, y + 1.0, "blocks of the portal");
             if index == 0 {
                 for (kind, name) in KINDS.iter().enumerate() {
-                    board.check(30.0 + kind as f32 * 84.0, 38.0, name, &mut self.filter.bastions[kind]);
+                    board.check(30.0 + kind as f32 * 84.0, 38.0, name, Some(Tag::Bastion(kind)), &mut self.filter.bastions[kind]);
                 }
             }
             board.enabled = all_on;
         }
         self.filter.bastion_distance = if self.nether[0].0 { self.nether[0].1 } else { 0 };
         self.filter.fortress_distance = if self.nether[1].0 { self.nether[1].1 } else { 0 };
-        board.check(12.0, 96.0, "No basalt deltas around the portal", &mut self.filter.no_deltas);
-        board.label(12.0, 118.0, "Measured in Nether blocks from where a portal built at the start comes out.");
+        board.check(12.0, 96.0, "No basalt deltas around the portal", None, &mut self.filter.no_deltas);
+        board.hint(12.0, 118.0, "Measured in Nether blocks from where a portal built at the start comes out.");
     }
 
     fn effort_page(&mut self, board: &mut Board) {
@@ -425,32 +393,37 @@ impl App {
         }
     }
 
+    fn look_page(&mut self, board: &mut Board) {
+        let looks = [(Look::Classic, "Classic: the plain dialog window"), (Look::Midnight, "Midnight: black glass under a square moon")];
+        for (index, (look, words)) in looks.into_iter().enumerate() {
+            if board.radio(12.0, 14.0 + index as f32 * 22.0, words, self.next.unwrap_or(self.look) == look) && look != self.look {
+                self.next = Some(look);
+                if let Err(problem) = look.save() {
+                    self.say(format!("Could not remember the look: {problem}"));
+                }
+            }
+        }
+        board.hint(12.0, 66.0, "Both do the same things. You can switch in the middle of a search.");
+    }
+
     fn results(&mut self, board: &mut Board, area: Rect) {
         let painter = board.ui.painter().clone();
-        sunken(&painter, area, WHITE);
-        let inside = area.shrink(2.0);
-        let body = Rect::from_min_max(inside.min + vec2(0.0, 18.0), inside.max);
-        let shown = (body.height() / ROW) as i32;
+        let skin = board.skin;
+        let metrics = skin.metrics();
+        skin.sheet(&painter, area, true, true);
+        let inside = area.shrink(metrics.sheet);
+        let body = Rect::from_min_max(inside.min + vec2(0.0, metrics.head + metrics.sill), inside.max);
+        let shown = (body.height() / metrics.row) as i32;
         let long = self.hits.len() as i32 > shown;
-        let right = if long { body.right() - BAR } else { body.right() };
-        let mut widths = COLUMNS.map(|c| c.1);
+        let right = if long { body.right() - metrics.bar } else { body.right() };
+        let mut widths = [0.0; 6];
+        widths[..5].copy_from_slice(&metrics.columns);
         widths[5] = right - inside.left() - widths.iter().sum::<f32>();
         let mut x = inside.left();
-        for (index, (name, _)) in COLUMNS.iter().enumerate() {
-            let head = Rect::from_min_size(pos2(x, inside.top()), vec2(widths[index], 18.0));
+        for (index, name) in COLUMNS.iter().enumerate() {
+            let head = Rect::from_min_size(pos2(x, inside.top()), vec2(widths[index], metrics.head));
             let response = board.touch(name, head, Sense::click());
-            let down = response.is_pointer_button_down_on() && response.hovered();
-            raised(&painter, head);
-            if down {
-                frame(&painter, head, SHADOW, SHADOW);
-                frame(&painter, head.shrink(1.0), FACE, FACE);
-            }
-            let nudge = if down { 1.0 } else { 0.0 };
-            self.face.write(&painter, head.min + vec2(6.0 + nudge, 2.0 + nudge), name, BLACK, false);
-            if self.order.0 == index {
-                let left = head.left() + 11.0 + self.face.width(name, false);
-                stamp(&painter, pos2(left, head.top() + 7.0), if self.order.1 { &MORE } else { &LESS }, solid(SHADOW));
-            }
+            skin.head(&painter, head, name, (self.order.0 == index).then_some(self.order.1), board.feel(&response));
             if response.clicked() {
                 self.order = if self.order == (index, true) { (usize::MAX, false) } else { (index, self.order.0 == index) };
                 self.arrange();
@@ -461,11 +434,10 @@ impl App {
             x += widths[index];
         }
         if long {
-            let corner = Rect::from_min_max(pos2(right, inside.top()), pos2(inside.right(), body.top()));
-            raised(&painter, corner);
+            skin.corner(&painter, Rect::from_min_max(pos2(right, inside.top()), pos2(inside.right(), body.top())));
             board.scrollbar("Results", Rect::from_min_max(pos2(right, body.top()), body.max), &mut self.tops[1], self.hits.len() as i32, shown);
         }
-        board.wheel("Results", body, &mut self.tops[1]);
+        board.wheel("Results", body, metrics.row, &mut self.tops[1]);
         let moved = self.arrow_keys(board.ui);
         if moved != 0 && !self.hits.is_empty() {
             let last = self.hits.len() as i32 - 1;
@@ -476,9 +448,9 @@ impl App {
         }
         self.tops[1] = self.tops[1].clamp(0, (self.hits.len() as i32 - shown).max(0));
         let mut twice = false;
-        for row in 0..shown as usize {
+        for row in 0..shown.max(0) as usize {
             let Some(hit) = self.hits.get(self.tops[1] as usize + row) else { break };
-            let line = Rect::from_min_max(pos2(body.left(), body.top() + row as f32 * ROW), pos2(right, body.top() + (row + 1) as f32 * ROW));
+            let line = Rect::from_min_max(pos2(body.left(), body.top() + row as f32 * metrics.row), pos2(right, body.top() + (row + 1) as f32 * metrics.row));
             let response = board.touch(&format!("Result {row}"), line, Sense::click());
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Seed {}", hit.seed)));
             if response.clicked() || response.is_pointer_button_down_on() {
@@ -487,9 +459,7 @@ impl App {
             }
             twice |= response.double_clicked();
             let picked = self.chosen == Some(hit.seed);
-            if picked {
-                block(&painter, line, NAVY);
-            }
+            skin.line(&painter, line, picked, response.hovered());
             let cells = [
                 hit.seed.to_string(),
                 NAMES[hit.start as usize].to_string(),
@@ -498,16 +468,18 @@ impl App {
                 hit.fortress.map_or("-".into(), |f| f.2.to_string()),
                 hit.loot.clone(),
             ];
+            let tags = [None, Some(Tag::Start(hit.start as usize)), None, hit.bastion.map(|b| Tag::Bastion(b.0 as usize)), None, None];
             let mut x = line.left();
-            for (words, width) in cells.iter().zip(widths) {
-                self.face.write(&painter, pos2(x + 6.0, line.top()), &self.face.fit(words, width - 10.0), if picked { WHITE } else { BLACK }, false);
+            let top = line.top() + ((metrics.row - LINE) / 2.0).floor();
+            for (column, (words, width)) in cells.iter().zip(widths).enumerate() {
+                skin.cell(&painter, pos2(x + 6.0, top), Cell { column, words, tag: tags[column], room: width - 10.0, picked });
                 x += width;
             }
             if response.hovered() && !response.is_pointer_button_down_on() {
                 let still = board.ui.input(|i| i.pointer.time_since_last_movement());
                 if still > 0.5 {
                     let at = board.ui.input(|i| i.pointer.latest_pos()).unwrap_or(line.min);
-                    board.tip(Id::unique("details"), &details(hit), at, board.ui.ctx().content_rect().shrink(BORDER));
+                    board.tip(Id::unique("details"), &details(hit), at, board.ui.ctx().content_rect().shrink(metrics.edge));
                 } else {
                     board.ui.ctx().request_repaint_after(Duration::from_millis(550));
                 }
@@ -548,142 +520,159 @@ impl App {
         };
         let rate = if self.engine.is_some() && self.speed.rate > 0.0 { format!("{} seeds/s", pretty(self.speed.rate * 65536.0)) } else { String::new() };
         let ran = time > Duration::ZERO;
-        let panes = [(128.0, rate), (88.0, if ran { format!("{} matched", grouped(found)) } else { String::new() }), (56.0, if ran { clock(time) } else { String::new() })];
+        let panes = [rate, if ran { format!("{} matched", grouped(found)) } else { String::new() }, if ran { clock(time) } else { String::new() }];
         let mut right = area.right();
-        for (index, (width, words)) in panes.iter().enumerate().rev() {
-            let extra = if index == 2 { 14.0 } else { 0.0 };
-            let pane = Rect::from_min_max(pos2(right - width - extra, area.top()), pos2(right, area.bottom()));
-            board.pane(pane, words);
+        for (index, words) in panes.iter().enumerate().rev() {
+            let pane = Rect::from_min_max(pos2(right - board.skin.metrics().panes[index], area.top()), pos2(right, area.bottom()));
+            board.pane(pane, index + 1, words);
             right = pane.left() - 2.0;
         }
-        board.pane(Rect::from_min_max(area.min, pos2(right, area.bottom())), &main);
+        board.pane(Rect::from_min_max(area.min, pos2(right, area.bottom())), 0, &main);
     }
 
-    fn grip(&self, ui: &Ui, area: Rect) {
-        let corner = area.max - vec2(1.0, 1.0);
-        let mut mesh = Mesh::default();
-        for line in 0..3 {
-            for step in 0..(4 * line + 4) {
-                for (shift, color) in [(0, WHITE), (1, SHADOW), (2, SHADOW)] {
-                    let (x, y) = (step, 4 * line + 3 - step - shift);
-                    if y >= 0 {
-                        mesh.add_colored_rect(Rect::from_min_size(corner - vec2(1.0 + x as f32, 1.0 + y as f32), Vec2::splat(1.0)), color);
-                    }
-                }
-            }
-        }
-        ui.painter().add(Shape::mesh(mesh));
-        let response = ui.interact(Rect::from_min_max(area.max - vec2(14.0, 14.0), area.max + vec2(BORDER, BORDER)), Id::unique("grip"), Sense::drag());
+    fn grip(&self, ui: &Ui, skin: &dyn Skin, area: Rect) {
+        skin.grip(ui.painter(), area);
+        let reach = Vec2::splat(skin.metrics().edge);
+        let response = ui.interact(Rect::from_min_max(area.max - vec2(14.0, 14.0), area.max + reach), Id::unique("grip"), Sense::drag());
         if response.hovered() || response.dragged() {
             ui.ctx().set_cursor_icon(CursorIcon::ResizeNwSe);
         }
         if let Some(at) = response.interact_pointer_pos().filter(|_| response.dragged()) {
-            let size = at.to_vec2().max(Vec2::from(SIZE)).round();
+            let size = at.to_vec2().max(skin.metrics().size).round();
             ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(size));
         }
     }
 
-    fn caption(&mut self, ui: &mut Ui, bar: Rect) {
-        let (active, large) = ui.input(|i| (i.viewport().focused.unwrap_or(true), i.viewport().maximized.unwrap_or(false)));
-        let (from, to) = if active { (NAVY, Color32::from_rgb(166, 202, 240)) } else { (SHADOW, Color32::from_rgb(192, 192, 192)) };
-        let mut mesh = Mesh::default();
-        for (at, color) in [(bar.left_top(), from), (bar.right_top(), to), (bar.right_bottom(), to), (bar.left_bottom(), from)] {
-            mesh.colored_vertex(at, color);
-        }
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
-        ui.painter().add(Shape::mesh(mesh));
-        stamp(ui.painter(), bar.min + vec2(2.0, 1.0), &PICTURE, paint);
-        self.face.write(ui.painter(), bar.min + vec2(21.0, 2.0), TITLE, if active { WHITE } else { FACE }, true);
-        let response = ui.interact(bar.with_max_x(bar.right() - 54.0), Id::unique("caption"), Sense::click_and_drag());
+    fn caption(&self, ui: &Ui, skin: &dyn Skin, bar: Rect, scene: Scene) {
+        skin.caption(ui.painter(), bar, NAME, ABOUT, scene.active);
+        let lamps = [("Minimize", Lamp::Minimize), ("Maximize", if scene.large { Lamp::Restore } else { Lamp::Maximize }), ("Close", Lamp::Close)];
+        let handle = bar.with_max_x(skin.lamp_area(bar, 0).left() - 2.0);
+        let response = ui.interact(handle, Id::unique("caption"), Sense::click_and_drag());
         if response.double_clicked() {
-            ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(!large));
+            ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(!scene.large));
         } else if response.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
         }
-        let grow: &[&str] = if large { &RESTORE } else { &GROW };
-        let buttons: [(&str, f32, &[&str], Vec2); 3] =
-            [("Minimize", 52.0, &SHRINK, vec2(4.0, 9.0)), ("Maximize", 36.0, grow, vec2(3.0, 2.0)), ("Close", 18.0, &CLOSE, vec2(4.0, 3.0))];
-        for (name, left, picture, inset) in buttons {
-            let area = Rect::from_min_size(pos2(bar.right() - left, bar.top() + 2.0), vec2(16.0, 14.0));
+        for (index, (name, lamp)) in lamps.into_iter().enumerate() {
+            let area = skin.lamp_area(bar, index);
             let response = ui.interact(area, Id::unique(name), Sense::click());
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-            let down = response.is_pointer_button_down_on() && response.hovered();
-            raised(ui.painter(), area);
-            if down {
-                frame(ui.painter(), area, DARK, WHITE);
-                frame(ui.painter(), area.shrink(1.0), SHADOW, FACE);
-            }
-            stamp(ui.painter(), area.min + inset + if down { vec2(1.0, 1.0) } else { Vec2::ZERO }, picture, solid(BLACK));
+            let over = response.hovered();
+            skin.lamp(ui.painter(), area, lamp, Feel { on: true, down: response.is_pointer_button_down_on() && over, over, focus: response.has_focus() });
             if response.clicked() {
-                ui.ctx().send_viewport_cmd(match name {
-                    "Minimize" => ViewportCommand::Minimized(true),
-                    "Maximize" => ViewportCommand::Maximized(!large),
-                    _ => ViewportCommand::Close,
+                ui.ctx().send_viewport_cmd(match lamp {
+                    Lamp::Minimize => ViewportCommand::Minimized(true),
+                    Lamp::Close => ViewportCommand::Close,
+                    _ => ViewportCommand::Maximized(!scene.large),
                 });
             }
         }
     }
 
-    pub fn draw(&mut self, ui: &mut Ui) {
-        let native = ui.ctx().native_pixels_per_point().unwrap_or(1.0);
-        let whole = native.round().max(1.0) / native;
-        if (ui.ctx().zoom_factor() - whole).abs() > 0.001 {
-            ui.ctx().set_zoom_factor(whole);
+    fn change(&mut self, context: &egui::Context) -> Rc<dyn Skin> {
+        let native = context.native_pixels_per_point().unwrap_or(1.0);
+        if let Some(next) = self.next {
+            let ready = self.skins[next as usize].is_some();
+            let skin = self.skins[next as usize].get_or_insert_with(|| dress(next, context)).clone();
+            let zoom = skin.zoom(native);
+            if ready && (context.zoom_factor() - zoom).abs() < 0.001 {
+                self.look = next;
+                self.next = None;
+                context.set_theme(skin.metrics().theme);
+            } else {
+                context.set_zoom_factor(zoom);
+                context.request_repaint();
+            }
         }
+        let skin = self.skins[self.look as usize].get_or_insert_with(|| dress(self.look, context)).clone();
+        if self.next.is_none() {
+            let zoom = skin.zoom(native);
+            if (context.zoom_factor() - zoom).abs() > 0.001 {
+                context.set_zoom_factor(zoom);
+            }
+        }
+        skin
+    }
+
+    fn fit(&mut self, context: &egui::Context, skin: &dyn Skin, large: bool) {
+        let (now, least) = (context.content_rect().size(), skin.metrics().size);
+        let Some(spare) = self.refit.take() else { return };
+        context.send_viewport_cmd(ViewportCommand::MinInnerSize(least));
+        if !large && now != least + spare {
+            context.send_viewport_cmd(ViewportCommand::InnerSize(least + spare));
+        }
+    }
+
+    pub fn draw(&mut self, ui: &mut Ui) {
+        let before = (self.look, ui.ctx().content_rect().size());
+        let skin = self.change(ui.ctx());
+        let skin = skin.as_ref();
+        let metrics = skin.metrics();
         self.refresh();
         let all = ui.ctx().content_rect();
         ui.set_clip_rect(all);
-        block(ui.painter(), all, FACE);
-        frame(ui.painter(), all, FACE, DARK);
-        frame(ui.painter(), all.shrink(1.0), WHITE, SHADOW);
-        let inner = all.shrink(BORDER);
-        self.caption(ui, inner.with_max_y(inner.top() + CAPTION));
-        let client = inner.with_min_y(inner.top() + CAPTION + 1.0);
         let running = self.engine.is_some();
-        let face = self.face.clone();
-        let tabs = Rect::from_min_max(client.min + vec2(GAP, GAP), pos2(client.right() - GAP * 2.0 - BUTTON.x, client.top() + GAP + TAB_HEIGHT));
+        let (active, large) = ui.input(|i| (i.viewport().focused.unwrap_or(true), i.viewport().maximized.unwrap_or(false)));
+        let searched = self.before.1 + self.engine.as_ref().map_or(Duration::ZERO, |e| e.began.elapsed());
+        let scene = Scene { searched, live: running, active, large };
+        skin.window(ui.painter(), all, scene);
+        let inner = all.shrink(metrics.edge);
+        self.caption(ui, skin, inner.with_max_y(inner.top() + metrics.caption), scene);
+        let client = inner.with_min_y(inner.top() + metrics.caption + 1.0);
+        let gap = metrics.gap;
+        let tabs = Rect::from_min_max(client.min + vec2(gap, gap), pos2(client.right() - gap * 2.0 - metrics.button.x, client.top() + gap + metrics.strip + metrics.page));
         let mut page = ui.new_child(egui::UiBuilder::new().max_rect(tabs));
-        let mut board = Board { ui: &mut page, face: &face, origin: tabs.min + vec2(0.0, 20.0), enabled: true };
+        let mut board = Board { ui: &mut page, skin, origin: tabs.min + vec2(0.0, metrics.strip) + metrics.inset, enabled: true };
         board.tabs(tabs, &TABS, &mut self.tab);
-        board.enabled = !running;
+        board.enabled = !running || self.tab == LOOK_TAB;
         match self.tab {
             0 => self.start_page(&mut board),
             1 => self.loot_page(&mut board),
             2 => self.nether_page(&mut board),
+            LOOK_TAB => self.look_page(&mut board),
             _ => self.effort_page(&mut board),
         }
-        let mut board = Board { ui, face: &face, origin: pos2(tabs.right() + GAP, tabs.top() + 20.0), enabled: true };
+        let mut board = Board { ui, skin, origin: pos2(tabs.right() + gap, tabs.top() + metrics.strip), enabled: true };
         let ready = !running && self.filter.problem().is_none();
-        let place = |board: &Board, y: f32| board.area(0.0, y, BUTTON.x, BUTTON.y);
+        let stretch = (metrics.page - 143.0) / 4.0;
+        let place = |board: &Board, index: usize| board.area(0.0, BUTTONS[index] + stretch * index as f32, metrics.button.x, metrics.button.y);
         board.enabled = ready;
         let enter = board.ui.input(|i| i.key_pressed(Key::Enter)) && board.ui.memory(|m| m.focused().is_none());
-        if board.button(place(&board, 0.0), "Find Now", true) || ready && enter {
+        let first = place(&board, 0);
+        if board.button(first.with_min_y(first.top() - metrics.lead), "Find Now", Part::Find) || ready && enter {
             self.begin();
         }
         board.enabled = running;
-        if board.button(place(&board, 28.0), "Stop", false) {
+        if board.button(place(&board, 1), "Stop", Part::Stop) {
             self.halt();
         }
         board.enabled = !running;
-        if board.button(place(&board, 56.0), "New Search", false) {
+        if board.button(place(&board, 2), "New Search", Part::Other) {
             self.reset();
         }
         board.enabled = self.chosen.is_some();
         let shortcut = board.ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy)));
-        if board.button(place(&board, 92.0), "Copy Seed", false) || shortcut {
+        if board.button(place(&board, 3), "Copy Seed", Part::Other) || shortcut {
             self.copy();
         }
         board.enabled = !self.hits.is_empty();
-        if board.button(place(&board, 120.0), "Save List", false) {
+        if board.button(place(&board, 4), "Save List", Part::Other) {
             self.save();
         }
         board.enabled = true;
-        let status = Rect::from_min_max(pos2(client.left(), client.bottom() - 19.0), client.max);
-        let list = Rect::from_min_max(pos2(client.left() + GAP, tabs.bottom() + GAP), pos2(client.right() - GAP, status.top() - GAP + 3.0));
+        let status = Rect::from_min_max(pos2(client.left(), client.bottom() - metrics.status), client.max);
+        let list = Rect::from_min_max(pos2(client.left() + gap, tabs.bottom() + gap), pos2(client.right() - gap, status.top() - metrics.foot));
         self.results(&mut board, list);
         self.status(&board, status);
-        self.grip(ui, status);
+        self.grip(ui, skin, status);
+        if before.0 != self.look {
+            let old = self.skins[before.0 as usize].as_ref().map_or(before.1, |s| s.metrics().size);
+            self.refit = Some((self.size - old).max(Vec2::ZERO));
+        }
+        if self.next.is_none() {
+            self.fit(ui.ctx(), skin, large);
+            self.size = ui.ctx().content_rect().size();
+        }
         if self.engine.is_some() {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         } else if self.note.is_some() {
@@ -692,13 +681,16 @@ impl App {
     }
 }
 
-fn details(hit: &Hit) -> Vec<String> {
-    let mut lines = vec![format!("Spawn: {}, {}", hit.spawn.0, hit.spawn.1), format!("{}: {}, {}", NAMES[hit.start as usize], hit.start_at.0, hit.start_at.1)];
-    lines.extend(hit.bastion.map(|b| format!("{} bastion: {}, {} (Nether)", KINDS[b.0 as usize], b.1, b.2)));
-    lines.extend(hit.fortress.map(|f| format!("Fortress: {}, {} (Nether)", f.0, f.1)));
+fn details(hit: &Hit) -> Vec<Tagged> {
+    let mut lines = vec![
+        (format!("Spawn: {}, {}", hit.spawn.0, hit.spawn.1), None),
+        (format!("{}: {}, {}", NAMES[hit.start as usize], hit.start_at.0, hit.start_at.1), Some(Tag::Start(hit.start as usize))),
+    ];
+    lines.extend(hit.bastion.map(|b| (format!("{} bastion: {}, {} (Nether)", KINDS[b.0 as usize], b.1, b.2), Some(Tag::Bastion(b.0 as usize)))));
+    lines.extend(hit.fortress.map(|f| (format!("Fortress: {}, {} (Nether)", f.0, f.1), None)));
     if !hit.chest.is_empty() {
-        lines.push(String::new());
-        lines.extend(hit.chest.iter().cloned());
+        lines.push(Default::default());
+        lines.extend(hit.chest.iter().map(|words| (words.clone(), None)));
     }
     lines
 }
@@ -709,6 +701,6 @@ impl eframe::App for App {
     }
 
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
-        FACE.to_normalized_gamma_f32()
+        self.skins[self.look as usize].as_ref().map_or([0.0; 4], |skin| skin.clear())
     }
 }
