@@ -1,10 +1,12 @@
 use crate::classic::{Classic, icon};
 use crate::engine::{Effort, Engine};
+use crate::estimate::{History, Key as EstimateKey, Predictor, Sample};
 use crate::filter::{FARTHEST, Filter, Hit, LootOdds, Rule, Start};
 use crate::look::Look;
 use crate::loot::{BOOK, Choice};
 use crate::midnight::Midnight;
 use crate::skin::{Cell, Feel, LINE, Lamp, Part, Scene, Skin, Tag, Tagged};
+use crate::updates::{self, Setting, Updates};
 use crate::widgets::Board;
 use eframe::egui::{self, CursorIcon, Id, Key, Rect, Sense, Ui, Vec2, ViewportCommand, pos2, vec2};
 use std::io::Write;
@@ -64,6 +66,9 @@ pub struct App {
     pick: Pick,
     marked: Option<usize>,
     rarity: [Option<LootOdds>; 5],
+    history: History,
+    predictor: Predictor,
+    updates: Updates,
     engine: Option<Engine>,
     searched: Option<Filter>,
     hits: Vec<Hit>,
@@ -147,6 +152,9 @@ impl App {
             pick: Pick { start, item: sword, enchant: 0, level: 1, count: 1 },
             marked: None,
             rarity: [None; 5],
+            history: history_path().as_deref().map(History::load).unwrap_or_default(),
+            predictor: Predictor::default(),
+            updates: Updates::start(),
             engine: None,
             searched: None,
             hits: Vec::new(),
@@ -165,6 +173,7 @@ impl App {
     }
 
     fn begin(&mut self) {
+        self.predictor.cancel();
         if self.searched.as_ref() != Some(&self.filter) {
             self.hits.clear();
             self.before = (0, Duration::ZERO);
@@ -180,10 +189,22 @@ impl App {
 
     fn halt(&mut self) {
         if let Some(mut engine) = self.engine.take() {
+            let elapsed = engine.began.elapsed();
             engine.stop();
             self.hits = engine.shared.best();
             self.arrange();
-            self.before = (self.before.0 + engine.shared.tally().found, self.before.1 + engine.began.elapsed());
+            let tally = engine.shared.tally();
+            self.before = (self.before.0 + tally.found, self.before.1 + elapsed);
+            let key = EstimateKey::new(&engine.shared.filter, self.effort);
+            let sample = Sample::new(elapsed, tally.matches);
+            if let Some(path) = history_path() {
+                if let Err(problem) = self.history.record_at(&path, key.clone(), sample) {
+                    self.history.record(key, sample);
+                    self.say(format!("Could not save rate history: {problem}"));
+                }
+            } else {
+                self.history.record(key, sample);
+            }
         }
     }
 
@@ -333,6 +354,33 @@ impl App {
         } else {
             board.hint(10.0, 115.0, "Everything in the list has to be in the chests of that start.");
         }
+        board.enabled = true;
+        self.estimate(board);
+        board.enabled = all_on;
+    }
+
+    fn estimate(&mut self, board: &Board) {
+        if let Some(problem) = self.filter.problem() {
+            self.predictor.cancel();
+            board.hint(10.0, 133.0, problem);
+            return;
+        }
+        let key = EstimateKey::new(&self.filter, self.effort);
+        let live = self.engine.as_ref().map(|e| Sample::new(e.began.elapsed(), e.shared.tally().matches));
+        if let Some(estimate) = self.predictor.get(&key, &self.history, live, board.ui.ctx()) {
+            let (rates, eta) = estimate.lines();
+            board.hint(10.0, 133.0, &format!("Matching seeds: {rates}"));
+            board.hint(10.0, 151.0, &format!("{eta} ({})", estimate.source));
+        } else {
+            let words = if self.predictor.sampling() {
+                "Estimating matching seeds for these settings..."
+            } else if live.is_some() {
+                "Waiting for enough search data to estimate matching seeds..."
+            } else {
+                "Not enough data to estimate a rate. Run a search to collect more."
+            };
+            board.hint(10.0, 133.0, words);
+        }
     }
 
     fn add_rule(&mut self) {
@@ -404,6 +452,29 @@ impl App {
             }
         }
         board.hint(12.0, 66.0, "Both do the same things. You can switch in the middle of a search.");
+        for (setting, words, y) in [
+            (Setting::Check, "Automatically check for updates", 92.0),
+            (Setting::Download, "Automatically download and install updates", 113.0),
+        ] {
+            if let Some(current) = self.updates.setting(setting) {
+                let mut selected = current;
+                board.enabled = matches!(setting, Setting::Check) || self.updates.setting(Setting::Check) == Some(true);
+                board.check(12.0, y, words, None, &mut selected);
+                if selected != current {
+                    self.updates.set(setting, selected);
+                }
+            }
+        }
+        board.enabled = true;
+        let label = if self.updates.available() { "Check for Updates" } else { "View Releases" };
+        if board.button(board.area(12.0, 137.0, 118.0, 23.0), label, Part::Other) {
+            if self.updates.available() {
+                self.updates.check();
+            } else {
+                board.ui.ctx().open_url(egui::OpenUrl::new_tab(updates::RELEASES));
+            }
+        }
+        board.hint(142.0, 142.0, &format!("Sift {}", env!("CARGO_PKG_VERSION")));
     }
 
     fn results(&mut self, board: &mut Board, area: Rect) {
@@ -624,6 +695,7 @@ impl App {
         let mut page = ui.new_child(egui::UiBuilder::new().max_rect(tabs));
         let mut board = Board { ui: &mut page, skin, origin: tabs.min + vec2(0.0, metrics.strip) + metrics.inset, enabled: true };
         board.tabs(tabs, &TABS, &mut self.tab);
+        if self.tab != 1 { self.predictor.cancel(); }
         board.enabled = !running || self.tab == LOOK_TAB;
         match self.tab {
             0 => self.start_page(&mut board),
@@ -681,6 +753,17 @@ impl App {
     }
 }
 
+impl Drop for App {
+    fn drop(&mut self) {
+        self.predictor.cancel();
+        self.halt();
+    }
+}
+
+fn history_path() -> Option<std::path::PathBuf> {
+    Some(crate::look::settings_dir()?.join("search-history-v1.json"))
+}
+
 fn details(hit: &Hit) -> Vec<Tagged> {
     let mut lines = vec![
         (format!("Spawn: {}, {}", hit.spawn.0, hit.spawn.1), None),
@@ -698,6 +781,11 @@ fn details(hit: &Hit) -> Vec<Tagged> {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
         self.draw(ui);
+    }
+
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.predictor.cancel();
+        self.halt();
     }
 
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {

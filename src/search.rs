@@ -42,6 +42,7 @@ struct Counters {
     covered: AtomicU64,
     found: AtomicU64,
     passed: AtomicU64,
+    matches: [AtomicU64; 5],
 }
 
 #[derive(Default, Clone, Copy)]
@@ -50,6 +51,7 @@ pub struct Tally {
     pub covered: u64,
     pub found: u64,
     pub passed: u64,
+    pub matches: [u64; 5],
 }
 
 #[repr(align(128))]
@@ -82,19 +84,22 @@ impl Shared {
 
     pub fn tally(&self) -> Tally {
         let c = &self.counters;
-        Tally { tested: c.tested.load(Relaxed), covered: c.covered.load(Relaxed), found: c.found.load(Relaxed), passed: c.passed.load(Relaxed) }
+        Tally { tested: c.tested.load(Relaxed), covered: c.covered.load(Relaxed), found: c.found.load(Relaxed), passed: c.passed.load(Relaxed), matches: c.matches.each_ref().map(|n| n.load(Relaxed)) }
     }
 
     pub fn finish(&self) {
         self.stop.store(true, Relaxed);
     }
 
-    fn add(&self, more: Tally) {
+    fn add(&self, more: Tally, start: Start) {
         let c = &self.counters;
         c.tested.fetch_add(more.tested, Relaxed);
         c.covered.fetch_add(more.covered, Relaxed);
         c.found.fetch_add(more.found, Relaxed);
         c.passed.fetch_add(more.passed, Relaxed);
+        if more.found > 0 {
+            c.matches[start as usize].fetch_add(more.found, Relaxed);
+        }
     }
 
     pub fn best(&self) -> Vec<Hit> {
@@ -341,7 +346,7 @@ impl<'a> Worker<'a> {
         let before = plan.settling;
         plan.floor = f32::from_bits(self.shared.floors[plan.start as usize].load(Relaxed));
         self.explore(&mut plan);
-        self.shared.add(std::mem::take(&mut self.tally));
+        self.shared.add(std::mem::take(&mut self.tally), plan.start);
         let spent = began.elapsed();
         let settling = (plan.settling - before).as_secs_f32();
         let tilt = (2.0 * settling - spent.as_secs_f32()) / BALANCE;

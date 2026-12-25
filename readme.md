@@ -6,6 +6,8 @@ a small, fast seed finder for minecraft java 1.16.1. pick what you want near spa
 
 on an apple silicon mac, grab the zip from the [releases page](https://github.com/riye-prog/sift/releases), unzip it and drag sift into applications. it isn't signed with apple, so the first time macos will refuse to open it. go to system settings, privacy & security, and press open anyway.
 
+new updater-enabled builds require macOS 12 or later. under **Look**, you can check for updates now, turn off automatic checks, or opt in to automatic downloads and installs. the first updater-enabled release needs to be installed manually. source builds link to the releases page instead of replacing the executable.
+
 anywhere else, build it yourself. you need rust (1.99 or so):
 
 ```
@@ -37,6 +39,8 @@ target/release/sift bench 10
 **chest loot**
 - any item that can turn up in those chests, how many you want, and for enchanted things which enchantment and level. so for a looting 3 sword in a ruined portal: pick ruined portal, golden sword, looting, 3, then press add.
 - everything you list for a start has to be there together. it also tells you roughly how rare that is.
+- under the chest odds, **matching seeds** shows an estimated rate per second, minute, and hour, plus the average wait per match. that is not the seeds/s counter at the bottom, which counts seeds checked or ruled out.
+- sift remembers search duration and match counts locally for your last 64 combinations of filters and effort. while searching, the estimate also uses the current run. with little history, sift uses simulated loot odds and the rate of matching the other settings without custom loot rules, from a past run or a short background sample. this is a prediction, not a countdown; especially rare settings may only have a rough upper rate and no reliable ETA. lists saved by older versions do not contain timing or filter data.
 - adding your first item switches the search to just that kind of start. tick the others again on the start tab if you want them too.
 
 **nether**
@@ -61,3 +65,16 @@ classic uses tahoma and midnight uses your system's own font (san francisco on a
 - it doesn't try seeds in order. it solves the random number generator for seeds that already put a bastion, fortress or start in a good spot, and skips the rest.
 - the upper 16 bits only change overworld biomes. a cheap guess picks the promising ones, and the exact biome and spawn code runs last.
 - it learns while running how picky to be, so half the time goes to finding candidates and half to finishing them.
+
+## publishing a macOS update
+
+1. on the release Mac, extract [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.1) and run its `bin/generate_keys --account sift` once. keep that private key in the release Keychain (and back it up securely); keep using the same key for later releases. the script only needs the public key on its command line.
+2. bump the Cargo version and update `Cargo.lock`. run the following with Python 3.11+, Xcode's command-line tools, Rust, and a new output directory outside the checkout:
+
+   ```sh
+   python3 packaging/release-macos.py --output "$HOME/sift-release" \
+     --build 3 --public-key "$SIFT_PUBLIC_KEY"
+   ```
+
+   use a higher integer build number for each release (1.1.0 used build 2). optionally pass `--sparkle-archive /path/to/Sparkle-2.11.1.tar.xz` to reuse the verified upstream tarball or `--icon /path/to/Sift.icns` to include a Finder icon.
+3. attach the generated zip and `appcast.xml` to the **same draft** GitHub release with tag `v<version>`, then publish it as the latest stable release. the app reads the signed `appcast.xml` from GitHub's latest release. don't edit the feed or replace the zip after signing; regenerate both instead.

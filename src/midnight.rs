@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-pub const SIZE: Vec2 = vec2(748.0, 562.0);
+pub const SIZE: Vec2 = vec2(748.0, 590.0);
 pub const ZOOM: f32 = 1.2;
 
 const MOON: Color32 = Color32::from_rgb(240, 244, 255);
@@ -130,7 +130,7 @@ impl Midnight {
             button: vec2(92.0, 23.0),
             lead: 26.0,
             strip: 26.0,
-            page: 151.0,
+            page: 179.0,
             inset: vec2(6.0, 7.0),
             head: 24.0,
             row: 19.0,

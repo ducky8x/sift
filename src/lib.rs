@@ -3,6 +3,7 @@ pub mod chests;
 pub mod classic;
 pub mod clipboard;
 pub mod engine;
+mod estimate;
 pub mod filter;
 pub mod glass;
 pub mod lattice;
@@ -21,5 +22,9 @@ pub mod spawn;
 pub mod template;
 pub mod terrain;
 pub mod ui;
+mod updates;
 pub mod village;
 pub mod widgets;
+
+#[cfg(test)]
+mod feature_tests;
