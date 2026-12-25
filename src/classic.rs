@@ -21,7 +21,7 @@ const STARTS: [Color32; 5] = [
 const BASTIONS: [Color32; 4] = [Color32::from_rgb(240, 128, 184), Color32::from_rgb(240, 120, 16), Color32::from_rgb(255, 216, 0), Color32::from_rgb(0, 176, 168)];
 const SWATCH: f32 = 12.0;
 
-pub const SIZE: Vec2 = vec2(728.0, 540.0);
+pub const SIZE: Vec2 = vec2(728.0, 568.0);
 const TICK: [&str; 7] = ["......#", ".....##", "#...###", "##.###.", "#####..", ".###...", "..#...."];
 const RING: [&str; 12] = [
     "....ssss....", "..ssddddss..", ".sddoooooow.", ".sdooooooow.", "sdoooooooolw", "sdoooooooolw", "sdoooooooolw", "sdoooooooolw", ".sdoooooolw.", ".sloooooolw.", "..wwllllww..", "....wwww....",
@@ -170,7 +170,7 @@ impl Classic {
             button: vec2(85.0, 23.0),
             lead: 0.0,
             strip: 20.0,
-            page: 143.0,
+            page: 171.0,
             inset: Vec2::ZERO,
             head: 18.0,
             row: 14.0,

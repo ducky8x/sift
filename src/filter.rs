@@ -3,7 +3,7 @@ use crate::loot::{BOOK, Haul};
 use crate::rng::Rng;
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Start {
     Village = 0,
     Portal = 1,
@@ -34,7 +34,7 @@ pub const NETHER: Grid = Grid { spacing: 27, span: 23, salt: 30084232 };
 pub const BASTIONS: [&str; 4] = ["housing", "stables", "treasure", "bridge"];
 pub const FARTHEST: i32 = 400;
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Rule {
     pub start: Start,
     pub item: u8,
@@ -66,7 +66,7 @@ pub enum LootOdds {
     RarerThan(u64),
 }
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Filter {
     pub starts: [bool; 5],
     pub start_distance: i32,

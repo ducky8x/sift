@@ -33,6 +33,10 @@ impl Look {
 }
 
 fn place() -> Option<PathBuf> {
+    Some(settings_dir()?.join("look"))
+}
+
+pub(crate) fn settings_dir() -> Option<PathBuf> {
     let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
     let base = if cfg!(target_os = "macos") {
         folder("HOME")?.join("Library/Application Support")
@@ -41,7 +45,7 @@ fn place() -> Option<PathBuf> {
     } else {
         folder("XDG_CONFIG_HOME").or_else(|| Some(folder("HOME")?.join(".config")))?
     };
-    Some(base.join("sift").join("look"))
+    Some(base.join("sift"))
 }
 
 #[cfg(test)]
